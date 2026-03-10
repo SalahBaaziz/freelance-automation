@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Environment
+.env
+*.env
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Logs
+pipeline.log
+
+# Excel lock files
+~$*.xlsx
+
+# Claude settings
+.claude/
+
+# Deliverables (generated output — not source code)
+deliverables/
