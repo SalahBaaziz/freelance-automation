@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lead-Gen Pipeline</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0d1117;
+      --surface:    #161b22;
+      --surface2:   #1c2128;
+      --border:     #30363d;
+      --accent:     #457b9d;
+      --accent-h:   #5b9cbd;
+      --text:       #e6edf3;
+      --muted:      #8b949e;
+      --green:      #3fb950;
+      --red:        #f85149;
+      --yellow:     #d29922;
+      --radius:     10px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: .02em;
+      color: var(--text);
+    }
+
+    header h1 span { color: var(--accent); }
+
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      font-size: .8rem;
+      color: var(--muted);
+    }
+
+    .breadcrumbs .crumb {
+      padding: .2rem .7rem;
+      border-radius: 20px;
+      transition: background .2s, color .2s;
+    }
+
+    .breadcrumbs .crumb.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .breadcrumbs .sep { opacity: .3; }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .page-title {
+      margin-bottom: 1.5rem;
+    }
+
+    .page-title h2 {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: .25rem;
+    }
+
+    .page-title p { color: var(--muted); font-size: .9rem; }
+
+    /* ── Back button ── */
+    .back-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: .35rem .9rem;
+      border-radius: 6px;
+      font-size: .8rem;
+      cursor: pointer;
+      margin-bottom: 1.5rem;
+      transition: border-color .2s, color .2s;
+    }
+
+    .back-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Sector grid ── */
+    .sector-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+
+    @media (max-width: 600px) {
+      .sector-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .sector-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.4rem 1.2rem;
+      cursor: pointer;
+      transition: border-color .2s, transform .15s, background .2s;
+      user-select: none;
+    }
+
+    .sector-card:hover {
+      border-color: var(--accent);
+      background: var(--surface2);
+      transform: translateY(-2px);
+    }
+
+    .sector-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .75rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: .03em;
+      margin-bottom: .9rem;
+      opacity: .85;
+    }
+
+    .sector-card h3 {
+      font-size: .95rem;
+      font-weight: 600;
+      margin-bottom: .2rem;
+    }
+
+    .sector-card p {
+      font-size: .78rem;
+      color: var(--muted);
+    }
+
+    /* ── Business type buttons ── */
+    .biztype-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .65rem;
+    }
+
+    .biz-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: .55rem 1.1rem;
+      border-radius: 6px;
+      font-size: .88rem;
+      cursor: pointer;
+      transition: border-color .2s, background .2s, color .2s;
+      text-transform: capitalize;
+    }
+
+    .biz-btn:hover {
+      border-color: var(--accent);
+      background: var(--surface2);
+      color: var(--accent-h);
+    }
+
+    /* ── Settings form ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: .4rem;
+    }
+
+    .form-group.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: .82rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: .6rem .85rem;
+      font-size: .9rem;
+      outline: none;
+      transition: border-color .2s;
+      width: 100%;
+    }
+
+    input:focus { border-color: var(--accent); }
+
+    .strategy-group {
+      display: flex;
+      gap: .75rem;
+    }
+
+    .strategy-opt {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .9rem 1rem;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      background: var(--surface);
+    }
+
+    .strategy-opt input[type="radio"] { display: none; }
+
+    .strategy-opt.selected {
+      border-color: var(--accent);
+      background: var(--surface2);
+    }
+
+    .strategy-opt h4 {
+      font-size: .88rem;
+      font-weight: 600;
+      margin-bottom: .2rem;
+    }
+
+    .strategy-opt p { font-size: .78rem; color: var(--muted); }
+
+    .bbox-fields {
+      display: none;
+      grid-column: 1 / -1;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      background: var(--surface2);
+    }
+
+    .bbox-fields.visible { display: block; }
+
+    .bbox-fields h4 {
+      font-size: .82rem;
+      color: var(--muted);
+      margin-bottom: .8rem;
+      font-weight: 500;
+    }
+
+    .bbox-coords {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: .6rem;
+      margin-bottom: .8rem;
+    }
+
+    @media (max-width: 600px) {
+      .bbox-coords { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .bbox-coords label { font-size: .75rem; }
+
+    .extra-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: .6rem;
+    }
+
+    @media (max-width: 600px) {
+      .extra-fields { grid-template-columns: 1fr; }
+    }
+
+    .submit-btn {
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      padding: .75rem 2rem;
+      border-radius: 8px;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+      margin-top: .5rem;
+    }
+
+    .submit-btn:hover { background: var(--accent-h); }
+    .submit-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ── Terminal ── */
+    .terminal-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .terminal-header {
+      background: var(--surface2);
+      padding: .6rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #ffbd2e; }
+    .dot-g { background: #28c840; }
+
+    .terminal-title {
+      flex: 1;
+      text-align: center;
+      font-size: .75rem;
+      color: var(--muted);
+      font-family: monospace;
+    }
+
+    .terminal-body {
+      background: #0d1117;
+      padding: 1rem;
+      height: 360px;
+      overflow-y: auto;
+      font-family: "SF Mono", "Fira Code", "Consolas", monospace;
+      font-size: .8rem;
+      line-height: 1.6;
+    }
+
+    .log-line { color: #c9d1d9; }
+    .log-line.info  { color: #7ee787; }
+    .log-line.error { color: var(--red); }
+    .log-line.warn  { color: var(--yellow); }
+    .log-line.dim   { color: var(--muted); }
+
+    /* ── Status bar ── */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      margin-bottom: 1rem;
+    }
+
+    .pulse {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 1.2s infinite;
+    }
+
+    .pulse.done   { background: var(--green); animation: none; }
+    .pulse.error  { background: var(--red); animation: none; }
+    .pulse.running { background: var(--accent); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: .5; transform: scale(.85); }
+    }
+
+    .status-text { font-size: .9rem; font-weight: 500; }
+
+    /* ── Download cards ── */
+    .downloads {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .dl-card {
+      flex: 1;
+      min-width: 180px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.1rem 1.3rem;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color .2s, background .2s;
+      display: flex;
+      align-items: center;
+      gap: .8rem;
+    }
+
+    .dl-card:hover { border-color: var(--accent); background: var(--surface2); }
+
+    .dl-icon {
+      font-size: 1.4rem;
+      opacity: .85;
+    }
+
+    .dl-info p { font-size: .85rem; font-weight: 600; }
+    .dl-info span { font-size: .75rem; color: var(--muted); }
+
+    .restart-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: .6rem 1.4rem;
+      border-radius: 8px;
+      font-size: .88rem;
+      cursor: pointer;
+      margin-top: 1rem;
+      transition: border-color .2s, color .2s;
+    }
+
+    .restart-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Past runs ── */
+    .section-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 2.5rem 0;
+    }
+
+    .past-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.2rem;
+    }
+
+    .past-header h2 { font-size: 1rem; font-weight: 600; }
+
+    .refresh-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: .3rem .75rem;
+      border-radius: 6px;
+      font-size: .78rem;
+      cursor: pointer;
+    }
+
+    .past-list {
+      display: flex;
+      flex-direction: column;
+      gap: .6rem;
+    }
+
+    .past-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .past-name {
+      font-size: .88rem;
+      font-weight: 500;
+      text-transform: capitalize;
+    }
+
+    .past-files { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+    .past-dl {
+      font-size: .75rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: .25rem .6rem;
+      color: var(--accent);
+      text-decoration: none;
+      transition: border-color .2s;
+    }
+
+    .past-dl:hover { border-color: var(--accent-h); }
+
+    .no-files { font-size: .78rem; color: var(--muted); }
+
+    /* ── Step visibility ── */
+    .step { display: none; }
+    .step.active { display: block; }
+
+    /* ── Tag pill ── */
+    .tag {
+      font-size: .7rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: .15rem .55rem;
+      color: var(--muted);
+      margin-left: .5rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Lead<span>Gen</span> Pipeline</h1>
+  <nav class="breadcrumbs" id="breadcrumbs">
+    <span class="crumb active" data-step="1">1 Sector</span>
+    <span class="sep">›</span>
+    <span class="crumb" data-step="2">2 Business</span>
+    <span class="sep">›</span>
+    <span class="crumb" data-step="3">3 Settings</span>
+    <span class="sep">›</span>
+    <span class="crumb" data-step="4">4 Run</span>
+  </nav>
+</header>
+
+<div class="container">
+
+  <!-- ── Step 1: Sectors ── -->
+  <section class="step active" id="step-1">
+    <div class="page-title">
+      <h2>Choose a sector</h2>
+      <p>Select the industry you want to generate leads for.</p>
+    </div>
+    <div class="sector-grid" id="sector-grid"></div>
+  </section>
+
+  <!-- ── Step 2: Business types ── -->
+  <section class="step" id="step-2">
+    <button class="back-btn" onclick="goTo(1)">Back</button>
+    <div class="page-title">
+      <h2 id="sector-title">Choose business type</h2>
+      <p id="sector-sub">Select the specific type to target.</p>
+    </div>
+    <div class="biztype-grid" id="biztype-grid"></div>
+  </section>
+
+  <!-- ── Step 3: Settings ── -->
+  <section class="step" id="step-3">
+    <button class="back-btn" onclick="goTo(2)">Back</button>
+    <div class="page-title">
+      <h2>Settings</h2>
+      <p>Configure the search parameters for <strong id="biz-label"></strong>.</p>
+    </div>
+
+    <form id="settings-form" onsubmit="submitRun(event)">
+      <div class="form-grid">
+
+        <div class="form-group full">
+          <label for="location">Location</label>
+          <input type="text" id="location" placeholder="e.g. Yorkshire, UK" required />
+        </div>
+
+        <div class="form-group">
+          <label for="max-results">Max results</label>
+          <input type="number" id="max-results" value="500" min="10" max="2000" />
+        </div>
+
+        <div class="form-group full">
+          <label>Scraper strategy</label>
+          <div class="strategy-group">
+            <label class="strategy-opt selected" id="opt-standard" onclick="selectStrategy('standard')">
+              <input type="radio" name="strategy" value="standard" checked />
+              <h4>Standard</h4>
+              <p>10 km radius around the location centre. Best for a single city or town.</p>
+            </label>
+            <label class="strategy-opt" id="opt-bbox" onclick="selectStrategy('bbox')">
+              <input type="radio" name="strategy" value="bbox" />
+              <h4>Bounding box</h4>
+              <p>Cover a full region (e.g. all of Yorkshire). More results, slower.</p>
+            </label>
+          </div>
+        </div>
+
+        <!-- Bounding box extras -->
+        <div class="bbox-fields form-group full" id="bbox-section">
+          <h4>Bounding box coordinates — draw yours at bboxfinder.com</h4>
+          <div class="bbox-coords">
+            <div class="form-group">
+              <label>South latitude</label>
+              <input type="text" id="bbox-s" placeholder="53.30" />
+            </div>
+            <div class="form-group">
+              <label>West longitude</label>
+              <input type="text" id="bbox-w" placeholder="-2.65" />
+            </div>
+            <div class="form-group">
+              <label>North latitude</label>
+              <input type="text" id="bbox-n" placeholder="54.65" />
+            </div>
+            <div class="form-group">
+              <label>East longitude</label>
+              <input type="text" id="bbox-e" placeholder="0.10" />
+            </div>
+          </div>
+          <div class="extra-fields">
+            <div class="form-group">
+              <label>Name keywords <span class="tag">comma-separated</span></label>
+              <input type="text" id="bbox-keywords" placeholder="dentist, dental" />
+            </div>
+            <div class="form-group">
+              <label>OSM tags <span class="tag">key=value</span></label>
+              <input type="text" id="bbox-tags" placeholder="amenity=dentist" />
+            </div>
+            <div class="form-group">
+              <label>Relevance filter <span class="tag">comma-separated</span></label>
+              <input type="text" id="bbox-relevance" placeholder="dentist, dental" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group full">
+          <button type="submit" class="submit-btn" id="run-btn">Run Pipeline</button>
+        </div>
+
+      </div>
+    </form>
+  </section>
+
+  <!-- ── Step 4: Running / Results ── -->
+  <section class="step" id="step-4">
+    <div class="status-bar">
+      <div class="pulse running" id="status-dot"></div>
+      <span class="status-text" id="status-text">Starting pipeline...</span>
+    </div>
+
+    <div class="terminal-wrap">
+      <div class="terminal-header">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-y"></div>
+        <div class="dot dot-g"></div>
+        <span class="terminal-title" id="terminal-title">pipeline / main.py</span>
+      </div>
+      <div class="terminal-body" id="terminal"></div>
+    </div>
+
+    <div id="results-section" style="display:none">
+      <div class="downloads" id="downloads"></div>
+      <button class="restart-btn" onclick="restart()">Run another pipeline</button>
+    </div>
+  </section>
+
+  <!-- ── Past runs ── -->
+  <hr class="section-divider" />
+  <div class="past-header">
+    <h2>Past runs</h2>
+    <button class="refresh-btn" onclick="loadProjects()">Refresh</button>
+  </div>
+  <div class="past-list" id="past-list">
+    <p style="color:var(--muted);font-size:.85rem">Loading...</p>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  let state = {
+    sectors: {},
+    sector: null,
+    businessType: null,
+    strategy: 'standard',
+    currentStep: 1,
+  };
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  window.addEventListener('DOMContentLoaded', () => {
+    fetchSectors();
+    loadProjects();
+  });
+
+  async function fetchSectors() {
+    const res  = await fetch('/api/sectors');
+    state.sectors = await res.json();
+    renderSectors();
+  }
+
+  // ── Sector icons (text abbreviations) ─────────────────────────────────────
+  const ICONS = {
+    'Food & Drink':          'F&D',
+    'Health':                'HTH',
+    'Fitness':               'FIT',
+    'Beauty & Hair':         'B&H',
+    'Professional Services': 'PRO',
+    'Retail':                'RTL',
+    'Transport':             'TRN',
+    'Hospitality':           'HSP',
+    'Other':                 'OTH',
+  };
+
+  function renderSectors() {
+    const grid = document.getElementById('sector-grid');
+    grid.innerHTML = '';
+    for (const [name, types] of Object.entries(state.sectors)) {
+      const card = document.createElement('div');
+      card.className = 'sector-card';
+      card.innerHTML = `
+        <div class="sector-icon">${ICONS[name] || name.slice(0,3).toUpperCase()}</div>
+        <h3>${name}</h3>
+        <p>${types.length} business type${types.length !== 1 ? 's' : ''}</p>
+      `;
+      card.addEventListener('click', () => selectSector(name));
+      grid.appendChild(card);
+    }
+  }
+
+  function selectSector(name) {
+    state.sector = name;
+    const types = state.sectors[name];
+
+    document.getElementById('sector-title').textContent = name;
+    document.getElementById('sector-sub').textContent =
+      `${types.length} types available — pick one to continue.`;
+
+    const grid = document.getElementById('biztype-grid');
+    grid.innerHTML = '';
+    for (const type of types) {
+      const btn = document.createElement('button');
+      btn.className = 'biz-btn';
+      btn.textContent = type;
+      btn.addEventListener('click', () => selectBizType(type));
+      grid.appendChild(btn);
+    }
+
+    goTo(2);
+  }
+
+  function selectBizType(type) {
+    state.businessType = type;
+    document.getElementById('biz-label').textContent = type;
+    goTo(3);
+  }
+
+  // ── Strategy toggle ────────────────────────────────────────────────────────
+  function selectStrategy(s) {
+    state.strategy = s;
+    document.getElementById('opt-standard').classList.toggle('selected', s === 'standard');
+    document.getElementById('opt-bbox').classList.toggle('selected', s === 'bbox');
+    document.getElementById('bbox-section').classList.toggle('visible', s === 'bbox');
+  }
+
+  // ── Form submit ────────────────────────────────────────────────────────────
+  async function submitRun(e) {
+    e.preventDefault();
+
+    const location   = document.getElementById('location').value.trim();
+    const maxResults = parseInt(document.getElementById('max-results').value) || 500;
+
+    if (!location) {
+      document.getElementById('location').focus();
+      return;
+    }
+
+    const body = {
+      business_type: state.businessType,
+      location,
+      max_results: maxResults,
+      strategy: state.strategy,
+    };
+
+    if (state.strategy === 'bbox') {
+      body.bbox_s    = document.getElementById('bbox-s').value;
+      body.bbox_w    = document.getElementById('bbox-w').value;
+      body.bbox_n    = document.getElementById('bbox-n').value;
+      body.bbox_e    = document.getElementById('bbox-e').value;
+      body.keywords  = document.getElementById('bbox-keywords').value;
+      body.osm_tags  = document.getElementById('bbox-tags').value;
+      body.relevance = document.getElementById('bbox-relevance').value;
+    }
+
+    document.getElementById('run-btn').disabled = true;
+    document.getElementById('terminal').innerHTML = '';
+    document.getElementById('results-section').style.display = 'none';
+    document.getElementById('status-dot').className = 'pulse running';
+    document.getElementById('status-text').textContent = 'Starting pipeline...';
+    document.getElementById('terminal-title').textContent =
+      `${state.businessType} / ${location}`;
+
+    goTo(4);
+
+    const res  = await fetch('/api/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const { job_id, project } = await res.json();
+
+    streamLogs(job_id, project);
+  }
+
+  // ── SSE log streaming ──────────────────────────────────────────────────────
+  function streamLogs(jobId, project) {
+    const terminal   = document.getElementById('terminal');
+    const statusDot  = document.getElementById('status-dot');
+    const statusText = document.getElementById('status-text');
+    let finished = false;
+
+    const es = new EventSource(`/api/stream/${jobId}`);
+
+    es.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+
+      // Ignore keepalive pings
+      if (data.ping) return;
+
+      if (data.log !== undefined) {
+        const line = document.createElement('div');
+        line.className = 'log-line';
+        const text = data.log;
+
+        if (/error|failed|exception/i.test(text))         line.classList.add('error');
+        else if (/warning|warn/i.test(text))               line.classList.add('warn');
+        else if (/INFO|complete|done|saved/i.test(text))   line.classList.add('info');
+        else if (/installing|loading/i.test(text))         line.classList.add('dim');
+
+        line.textContent = text;
+        terminal.appendChild(line);
+        terminal.scrollTop = terminal.scrollHeight;
+        return;
+      }
+
+      if (data.status) {
+        finished = true;
+        es.close();
+        const success = data.status === 'done';
+
+        statusDot.className  = `pulse ${success ? 'done' : 'error'}`;
+        statusText.textContent = success
+          ? `Done — outputs saved to clients/${data.project}/deliverables/`
+          : 'Pipeline finished with errors. Check the log above.';
+
+        if (success) {
+          showDownloads(data.project, data.excel, data.pdf);
+        }
+
+        document.getElementById('run-btn').disabled = false;
+        loadProjects();
+      }
+    };
+
+    es.onerror = () => {
+      if (finished) return;  // clean close after terminal status — ignore
+      es.close();
+      statusDot.className = 'pulse error';
+      statusText.textContent = 'Connection lost — server may have restarted. Refresh and try again.';
+      document.getElementById('run-btn').disabled = false;
+    };
+  }
+
+  function showDownloads(project, excel, pdf) {
+    const section = document.getElementById('results-section');
+    const dl = document.getElementById('downloads');
+    dl.innerHTML = '';
+
+    if (excel) {
+      dl.innerHTML += `
+        <a class="dl-card" href="/download/${project}/${excel}">
+          <div class="dl-icon">📊</div>
+          <div class="dl-info">
+            <p>Excel spreadsheet</p>
+            <span>Full leads table with filters</span>
+          </div>
+        </a>`;
+    }
+
+    if (pdf) {
+      dl.innerHTML += `
+        <a class="dl-card" href="/download/${project}/${pdf}">
+          <div class="dl-icon">📄</div>
+          <div class="dl-info">
+            <p>PDF summary</p>
+            <span>Top 20 leads + stats chart</span>
+          </div>
+        </a>`;
+    }
+
+    section.style.display = 'block';
+  }
+
+  // ── Past runs ──────────────────────────────────────────────────────────────
+  async function loadProjects() {
+    const res      = await fetch('/api/projects');
+    const projects = await res.json();
+    const list     = document.getElementById('past-list');
+
+    if (!projects.length) {
+      list.innerHTML = '<p style="color:var(--muted);font-size:.85rem">No runs yet.</p>';
+      return;
+    }
+
+    list.innerHTML = '';
+    for (const p of projects.reverse()) {
+      const item = document.createElement('div');
+      item.className = 'past-item';
+      const name = p.name.replace(/_/g, ' ');
+      const filesHtml = p.files.length
+        ? p.files.map(f => `<a class="past-dl" href="/download/${p.name}/${f}">${fileLabel(f)}</a>`).join('')
+        : '<span class="no-files">No deliverables yet</span>';
+
+      item.innerHTML = `
+        <span class="past-name">${name}</span>
+        <div class="past-files">${filesHtml}</div>
+      `;
+      list.appendChild(item);
+    }
+  }
+
+  function fileLabel(filename) {
+    if (filename.endsWith('.xlsx')) return 'Excel';
+    if (filename.endsWith('.pdf'))  return 'PDF';
+    return filename;
+  }
+
+  // ── Navigation ─────────────────────────────────────────────────────────────
+  function goTo(step) {
+    document.querySelectorAll('.step').forEach((s, i) => {
+      s.classList.toggle('active', i + 1 === step);
+    });
+    document.querySelectorAll('.crumb').forEach(c => {
+      c.classList.toggle('active', parseInt(c.dataset.step) === step);
+    });
+    state.currentStep = step;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function restart() {
+    state.sector = null;
+    state.businessType = null;
+    state.strategy = 'standard';
+    selectStrategy('standard');
+    document.getElementById('settings-form').reset();
+    document.getElementById('run-btn').disabled = false;
+    goTo(1);
+  }
+</script>
+
+</body>
+</html>

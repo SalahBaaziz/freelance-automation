@@ -17,18 +17,35 @@ Built as a freelance service: input a business type and location, get a formatte
 
 ## Quick start
 
+### Web UI (recommended)
+
+```bash
+pip install flask
+cd web
+python app.py
+# open http://localhost:8080
+```
+
+A step-by-step browser interface — pick a sector, choose a business type, enter a location, and watch the pipeline run live.
+
+### CLI
+
 ```bash
 python run_pipeline.py
 ```
 
-You'll be prompted for everything — no config editing required.
+You'll be prompted to choose a sector and business type from a menu — no typing required.
 
 ---
 
 ## How it works
 
 ```
-run_pipeline.py         ← interactive launcher (start here)
+run_pipeline.py         ← CLI launcher
+web/
+  ├── app.py            ← Flask web UI (start here)
+  └── templates/
+        └── index.html  ← step wizard frontend
 clients/
   └── your_project/
         ├── config.py       ← settings (auto-generated)
@@ -51,17 +68,18 @@ clients/
 
 ---
 
-## Inputs (prompted interactively)
+## Inputs
 
 | Input | Example |
 |-------|---------|
+| Sector | Food & Drink, Health, Retail, etc. |
 | Business type | `dentist`, `restaurant`, `estate agent` |
 | Location | `Yorkshire, UK`, `Bristol, UK` |
 | Max results | `500` |
-| Project folder name | `dentist_yorkshire` (auto-suggested) |
-| Scraper strategy | `1` = standard radius, `2` = bounding box |
-| Excel / PDF filenames | auto-suggested |
+| Scraper strategy | Standard radius or Bounding box |
 | Email settings | optional |
+
+Business types are chosen from a menu — no free-text entry needed.
 
 For **bounding box mode**, you'll also be asked for:
 - Coordinates (south, west, north, east) — use [bboxfinder.com](http://bboxfinder.com)
@@ -118,18 +136,18 @@ EMAIL_PASSWORD=your_app_password
 
 ## Requirements
 
+**Pipeline:**
 ```
-requests
-pandas
-openpyxl
-reportlab
-python-dotenv
+requests, pandas, openpyxl, reportlab, python-dotenv
 ```
-
-Installed automatically when you choose to run after setup, or manually:
-
+Installed automatically per-project, or manually:
 ```bash
 pip install -r clients/your_project/requirements.txt
+```
+
+**Web UI:**
+```bash
+pip install flask
 ```
 
 ---

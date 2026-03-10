@@ -87,17 +87,106 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s")
 log = logging.getLogger(__name__)
 
 AMENITY_MAP = {
-    "estate agents"   : "shop=estate_agent",
+    # Food & drink
+    "restaurant"      : "amenity=restaurant",
     "restaurants"     : "amenity=restaurant",
+    "cafe"            : "amenity=cafe",
     "cafes"           : "amenity=cafe",
+    "coffee shop"     : "amenity=cafe",
+    "pub"             : "amenity=pub",
+    "pubs"            : "amenity=pub",
+    "bar"             : "amenity=bar",
+    "bars"            : "amenity=bar",
+    "fast food"       : "amenity=fast_food",
+    "takeaway"        : "amenity=fast_food",
+    "bakery"          : "shop=bakery",
+    # Health
     "dentist"         : "amenity=dentist",
     "dentists"        : "amenity=dentist",
-    "gyms"            : "leisure=fitness_centre",
-    "accountants"     : "office=accountant",
-    "solicitors"      : "office=lawyer",
-    "hairdressers"    : "shop=hairdresser",
+    "doctor"          : "amenity=doctors",
+    "doctors"         : "amenity=doctors",
+    "gp"              : "amenity=doctors",
+    "pharmacy"        : "amenity=pharmacy",
     "pharmacies"      : "amenity=pharmacy",
+    "optician"        : "shop=optician",
+    "opticians"       : "shop=optician",
+    "physiotherapy"   : "healthcare=physiotherapist",
+    "physio"          : "healthcare=physiotherapist",
+    "veterinary"      : "amenity=veterinary",
+    "vet"             : "amenity=veterinary",
+    "vets"            : "amenity=veterinary",
+    # Fitness
+    "gym"             : "leisure=fitness_centre",
+    "gyms"            : "leisure=fitness_centre",
+    "fitness"         : "leisure=fitness_centre",
+    "yoga"            : "leisure=fitness_centre",
+    "sports centre"   : "leisure=sports_centre",
+    # Beauty & hair
+    "hairdresser"     : "shop=hairdresser",
+    "hairdressers"    : "shop=hairdresser",
+    "barber"          : "shop=barber",
+    "barbers"         : "shop=barber",
+    "beauty salon"    : "shop=beauty",
+    "nail salon"      : "shop=beauty",
+    # Professional services
+    "accountant"      : "office=accountant",
+    "accountants"     : "office=accountant",
+    "solicitor"       : "office=lawyer",
+    "solicitors"      : "office=lawyer",
+    "lawyer"          : "office=lawyer",
+    "lawyers"         : "office=lawyer",
+    "estate agent"    : "shop=estate_agent",
+    "estate agents"   : "shop=estate_agent",
+    "insurance"       : "office=insurance",
+    "financial advisor": "office=financial",
+    # Retail
+    "supermarket"     : "shop=supermarket",
+    "convenience store": "shop=convenience",
+    "clothes"         : "shop=clothes",
+    "clothing"        : "shop=clothes",
+    "shoes"           : "shop=shoes",
+    "electronics"     : "shop=electronics",
+    "furniture"       : "shop=furniture",
+    "florist"         : "shop=florist",
+    "florists"        : "shop=florist",
+    "jewellery"       : "shop=jewellery",
+    "jewelry"         : "shop=jewellery",
+    "bookshop"        : "shop=books",
+    "bookstore"       : "shop=books",
+    # Transport
+    "taxi"            : "amenity=taxi",
+    "taxis"           : "amenity=taxi",
+    "car wash"        : "amenity=car_wash",
+    "garage"          : "shop=car_repair",
+    "car repair"      : "shop=car_repair",
+    "car dealer"      : "shop=car",
+    "petrol station"  : "amenity=fuel",
+    "fuel"            : "amenity=fuel",
+    # Hospitality
+    "hotel"           : "tourism=hotel",
     "hotels"          : "tourism=hotel",
+    "guest house"     : "tourism=guest_house",
+    "b&b"             : "tourism=guest_house",
+    "hostel"          : "tourism=hostel",
+    # Other
+    "school"          : "amenity=school",
+    "nursery"         : "amenity=kindergarten",
+    "childcare"       : "amenity=kindergarten",
+    "church"          : "amenity=place_of_worship",
+    "mosque"          : "amenity=place_of_worship",
+    "bank"            : "amenity=bank",
+    "atm"             : "amenity=atm",
+    "post office"     : "amenity=post_office",
+    "library"         : "amenity=library",
+    "cinema"          : "amenity=cinema",
+    "theatre"         : "amenity=theatre",
+    "museum"          : "tourism=museum",
+    "laundry"         : "shop=laundry",
+    "dry cleaner"     : "shop=dry_cleaning",
+    "dry cleaners"    : "shop=dry_cleaning",
+    "plumber"         : "shop=plumber",
+    "electrician"     : "craft=electrician",
+    "architect"       : "office=architect",
 }
 
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
@@ -118,8 +207,7 @@ def _geocode_location(location: str) -> tuple:
     return lat, lon, 10_000
 
 
-def _build_overpass_query(osm_tag: str, lat: float, lon: float, radius: float) -> str:
-    key, val = osm_tag.split("=")
+def _build_tag_query(key: str, val: str, lat: float, lon: float, radius: float) -> str:
     return f"""
     [out:json][timeout:40];
     (
@@ -128,6 +216,30 @@ def _build_overpass_query(osm_tag: str, lat: float, lon: float, radius: float) -
     );
     out center tags;
     """
+
+
+def _build_name_query(keyword: str, lat: float, lon: float, radius: float) -> str:
+    return f"""
+    [out:json][timeout:40];
+    (
+      node["name"~"{keyword}",i](around:{radius},{lat},{lon});
+      way["name"~"{keyword}",i](around:{radius},{lat},{lon});
+    );
+    out center tags;
+    """
+
+
+def _run_query(query: str) -> list:
+    try:
+        resp = requests.post(OVERPASS_URL, data={"data": query}, timeout=50)
+        resp.raise_for_status()
+        return resp.json().get("elements", [])
+    except requests.exceptions.Timeout:
+        log.error("Overpass API timed out.")
+        return []
+    except Exception as e:
+        log.error(f"Overpass API error: {e}")
+        return []
 
 
 def _parse_elements(elements: list) -> list:
@@ -160,28 +272,20 @@ def _parse_elements(elements: list) -> list:
 
 def scrape_leads(business_type: str, location: str, max_results: int = 100) -> pd.DataFrame:
     log.info(f"Scraping: {business_type} in {location} (max {max_results})")
-    osm_tag = AMENITY_MAP.get(business_type.lower())
-    if not osm_tag:
-        log.warning(f"No OSM tag for \'{business_type}\', using name fallback")
-        osm_tag = f"name~{business_type}"
-
     lat, lon, radius = _geocode_location(location)
     time.sleep(1)
 
-    query = _build_overpass_query(osm_tag, lat, lon, radius)
-    log.info("Querying Overpass API...")
-    try:
-        resp = requests.post(OVERPASS_URL, data={"data": query}, timeout=50)
-        resp.raise_for_status()
-        data = resp.json()
-    except requests.exceptions.Timeout:
-        log.error("Overpass API timed out.")
-        return pd.DataFrame()
-    except Exception as e:
-        log.error(f"Overpass API error: {e}")
-        return pd.DataFrame()
+    osm_tag = AMENITY_MAP.get(business_type.lower())
+    if osm_tag:
+        key, val = osm_tag.split("=", 1)
+        log.info(f"Using OSM tag: {key}={val}")
+        query = _build_tag_query(key, val, lat, lon, radius)
+    else:
+        log.warning(f"No OSM tag for \'{business_type}\', falling back to name search")
+        query = _build_name_query(business_type, lat, lon, radius)
 
-    elements = data.get("elements", [])
+    log.info("Querying Overpass API...")
+    elements = _run_query(query)
     log.info(f"Found {len(elements)} raw results")
 
     leads = _parse_elements(elements)
@@ -234,20 +338,11 @@ def _bbox_str(bbox):
 
 def _query_by_tag(key: str, val: str, bbox: tuple) -> list:
     bb = _bbox_str(bbox)
-    query = f"""
-    [out:json][timeout:60];
-    (
-      node["{{{key}}}"="{{{val}}}"]({{{bb}}});
-      way["{{{key}}}"="{{{val}}}"]({{{bb}}});
-    );
-    out center tags;
-    """
-    # rebuild cleanly (avoid f-string nesting issues)
     query = f\'\'\'
     [out:json][timeout:60];
     (
-      node["{key}"="{val}"]({bb});
-      way["{key}"="{val}"]({bb});
+      node["{{key}}"="{{val}}"]({{bb}});
+      way["{{key}}"="{{val}}"]({{bb}});
     );
     out center tags;
     \'\'\'
@@ -255,10 +350,10 @@ def _query_by_tag(key: str, val: str, bbox: tuple) -> list:
         resp = requests.post(OVERPASS_URL, data={{"data": query}}, timeout=70)
         resp.raise_for_status()
         elements = resp.json().get("elements", [])
-        log.info(f"  Tag [{key}={val}]: {{len(elements)}} results")
+        log.info(f"  Tag [{{key}}={{val}}]: {{len(elements)}} results")
         return elements
     except Exception as ex:
-        log.warning(f"  Tag [{key}={val}] failed: {{ex}}")
+        log.warning(f"  Tag [{{key}}={{val}}] failed: {{ex}}")
         return []
 
 
@@ -267,8 +362,8 @@ def _query_by_name_keyword(keyword: str, bbox: tuple) -> list:
     query = f\'\'\'
     [out:json][timeout:60];
     (
-      node["name"~"{keyword}",i]({bb});
-      way["name"~"{keyword}",i]({bb});
+      node["name"~"{{keyword}}",i]({{bb}});
+      way["name"~"{{keyword}}",i]({{bb}});
     );
     out center tags;
     \'\'\'
@@ -276,10 +371,10 @@ def _query_by_name_keyword(keyword: str, bbox: tuple) -> list:
         resp = requests.post(OVERPASS_URL, data={{"data": query}}, timeout=70)
         resp.raise_for_status()
         elements = resp.json().get("elements", [])
-        log.info(f"  Keyword [{keyword}]: {{len(elements)}} results")
+        log.info(f"  Keyword [{{keyword}}]: {{len(elements)}} results")
         return elements
     except Exception as ex:
-        log.warning(f"  Keyword [{keyword}] failed: {{ex}}")
+        log.warning(f"  Keyword [{{keyword}}] failed: {{ex}}")
         return []
 
 
@@ -872,6 +967,62 @@ python-dotenv==1.0.1
 # MAIN INTERACTIVE FLOW
 # ═══════════════════════════════════════════════════════════════════════════
 
+SECTORS = {
+    "Food & Drink": [
+        "restaurant", "cafe", "coffee shop", "pub", "bar",
+        "fast food", "takeaway", "bakery",
+    ],
+    "Health": [
+        "dentist", "doctor", "gp", "pharmacy", "optician",
+        "physiotherapy", "physio", "veterinary", "vet",
+    ],
+    "Fitness": ["gym", "fitness", "yoga", "sports centre"],
+    "Beauty & Hair": ["hairdresser", "barber", "beauty salon", "nail salon"],
+    "Professional Services": [
+        "accountant", "solicitor", "lawyer", "estate agent",
+        "insurance", "financial advisor",
+    ],
+    "Retail": [
+        "supermarket", "convenience store", "clothes", "shoes",
+        "electronics", "furniture", "florist", "jewellery", "bookshop",
+    ],
+    "Transport": [
+        "taxi", "car wash", "garage", "car repair",
+        "car dealer", "petrol station", "fuel",
+    ],
+    "Hospitality": ["hotel", "guest house", "b&b", "hostel"],
+    "Other": [
+        "school", "nursery", "childcare", "church", "mosque",
+        "bank", "atm", "post office", "library", "cinema",
+        "theatre", "museum", "laundry", "dry cleaner",
+        "plumber", "electrician", "architect",
+    ],
+}
+
+
+def choose_business_type():
+    sector_names = list(SECTORS.keys())
+    print("\n  Sectors:")
+    for i, name in enumerate(sector_names, 1):
+        print(f"    {i}. {name}")
+    while True:
+        raw = input("\n  Choose sector [1-{}]: ".format(len(sector_names))).strip()
+        if raw.isdigit() and 1 <= int(raw) <= len(sector_names):
+            sector = sector_names[int(raw) - 1]
+            break
+        print("  Invalid choice, try again.")
+
+    options = SECTORS[sector]
+    print(f"\n  Business types in {sector}:")
+    for i, bt in enumerate(options, 1):
+        print(f"    {i}. {bt}")
+    while True:
+        raw = input("\n  Choose business type [1-{}]: ".format(len(options))).strip()
+        if raw.isdigit() and 1 <= int(raw) <= len(options):
+            return options[int(raw) - 1]
+        print("  Invalid choice, try again.")
+
+
 def main():
     print("\n" + "═"*58)
     print("   FREELANCE LEAD-GEN PIPELINE — Project Launcher")
@@ -879,7 +1030,8 @@ def main():
 
     # ── Core settings ──────────────────────────────────────────
     section("1 / 5  —  Core Settings")
-    business_type = ask("Business type  (e.g. dentist, restaurant, estate agent)")
+    business_type = choose_business_type()
+    print(f"  Selected: {business_type}")
     location      = ask("Location       (e.g. Yorkshire, UK)")
     max_results   = ask_int("Max results", 500)
 
