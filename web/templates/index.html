@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lead-Gen Pipeline</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -274,23 +276,30 @@
       font-weight: 500;
     }
 
-    .bbox-coords {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: .6rem;
+    #bbox-map {
+      height: 340px;
+      border-radius: 6px;
+      margin-bottom: .75rem;
+      border: 1px solid var(--border);
+    }
+
+    .bbox-hint {
+      font-size: .78rem;
+      color: var(--muted);
       margin-bottom: .8rem;
+      padding: .4rem .7rem;
+      background: var(--surface);
+      border-radius: 5px;
+      border: 1px solid var(--border);
     }
 
-    @media (max-width: 600px) {
-      .bbox-coords { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    .bbox-coords label { font-size: .75rem; }
+    .bbox-hint.captured { color: var(--green); border-color: var(--green); }
 
     .extra-fields {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       gap: .6rem;
+      margin-top: .6rem;
     }
 
     @media (max-width: 600px) {
@@ -594,25 +603,9 @@
 
         <!-- Bounding box extras -->
         <div class="bbox-fields form-group full" id="bbox-section">
-          <h4>Bounding box coordinates — draw yours at bboxfinder.com</h4>
-          <div class="bbox-coords">
-            <div class="form-group">
-              <label>South latitude</label>
-              <input type="text" id="bbox-s" placeholder="53.30" />
-            </div>
-            <div class="form-group">
-              <label>West longitude</label>
-              <input type="text" id="bbox-w" placeholder="-2.65" />
-            </div>
-            <div class="form-group">
-              <label>North latitude</label>
-              <input type="text" id="bbox-n" placeholder="54.65" />
-            </div>
-            <div class="form-group">
-              <label>East longitude</label>
-              <input type="text" id="bbox-e" placeholder="0.10" />
-            </div>
-          </div>
+          <h4>Draw your search area on the map</h4>
+          <div id="bbox-map"></div>
+          <p class="bbox-hint" id="bbox-display">Use the rectangle tool in the top-left of the map to draw your search area.</p>
           <div class="extra-fields">
             <div class="form-group">
               <label>Name keywords <span class="tag">comma-separated</span></label>
@@ -672,6 +665,8 @@
 
 </div><!-- /container -->
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
 <script>
   // ── State ──────────────────────────────────────────────────────────────────
   let state = {
@@ -681,6 +676,54 @@
     strategy: 'standard',
     currentStep: 1,
   };
+
+  let leafletMap  = null;
+  let drawnItems  = null;
+  let bboxData    = null;
+
+  function initMap() {
+    if (leafletMap) { leafletMap.invalidateSize(); return; }
+
+    leafletMap = L.map('bbox-map').setView([54.0, -2.0], 6);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 18,
+    }).addTo(leafletMap);
+
+    drawnItems = new L.FeatureGroup();
+    leafletMap.addLayer(drawnItems);
+
+    const drawControl = new L.Control.Draw({
+      edit: { featureGroup: drawnItems, remove: true },
+      draw: {
+        rectangle:    { shapeOptions: { color: '#457b9d', fillOpacity: 0.15 } },
+        polygon:      false,
+        circle:       false,
+        circlemarker: false,
+        marker:       false,
+        polyline:     false,
+      },
+    });
+    leafletMap.addControl(drawControl);
+
+    leafletMap.on(L.Draw.Event.CREATED, (e) => {
+      drawnItems.clearLayers();
+      drawnItems.addLayer(e.layer);
+      const b = e.layer.getBounds();
+      bboxData = { s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast() };
+      const hint = document.getElementById('bbox-display');
+      hint.textContent = `Area captured: S ${bboxData.s.toFixed(4)}, W ${bboxData.w.toFixed(4)}, N ${bboxData.n.toFixed(4)}, E ${bboxData.e.toFixed(4)}`;
+      hint.className = 'bbox-hint captured';
+    });
+
+    leafletMap.on(L.Draw.Event.DELETED, () => {
+      bboxData = null;
+      const hint = document.getElementById('bbox-display');
+      hint.textContent = 'Use the rectangle tool in the top-left of the map to draw your search area.';
+      hint.className = 'bbox-hint';
+    });
+  }
 
   // ── Init ──────────────────────────────────────────────────────────────────
   window.addEventListener('DOMContentLoaded', () => {
@@ -756,6 +799,10 @@
     document.getElementById('opt-standard').classList.toggle('selected', s === 'standard');
     document.getElementById('opt-bbox').classList.toggle('selected', s === 'bbox');
     document.getElementById('bbox-section').classList.toggle('visible', s === 'bbox');
+    if (s === 'bbox') {
+      // Leaflet needs a visible container to render correctly
+      setTimeout(initMap, 80);
+    }
   }
 
   // ── Form submit ────────────────────────────────────────────────────────────
@@ -778,10 +825,16 @@
     };
 
     if (state.strategy === 'bbox') {
-      body.bbox_s    = document.getElementById('bbox-s').value;
-      body.bbox_w    = document.getElementById('bbox-w').value;
-      body.bbox_n    = document.getElementById('bbox-n').value;
-      body.bbox_e    = document.getElementById('bbox-e').value;
+      if (!bboxData) {
+        alert('Please draw a rectangle on the map to define your search area.');
+        document.getElementById('run-btn').disabled = false;
+        goTo(3);
+        return;
+      }
+      body.bbox_s    = bboxData.s;
+      body.bbox_w    = bboxData.w;
+      body.bbox_n    = bboxData.n;
+      body.bbox_e    = bboxData.e;
       body.keywords  = document.getElementById('bbox-keywords').value;
       body.osm_tags  = document.getElementById('bbox-tags').value;
       body.relevance = document.getElementById('bbox-relevance').value;
@@ -813,6 +866,7 @@
     const statusDot  = document.getElementById('status-dot');
     const statusText = document.getElementById('status-text');
     let finished = false;
+    let started  = false;
 
     const es = new EventSource(`/api/stream/${jobId}`);
 
@@ -823,6 +877,11 @@
       if (data.ping) return;
 
       if (data.log !== undefined) {
+        if (!started) {
+          started = true;
+          statusDot.className = 'pulse running';
+          statusText.textContent = `Running — ${state.businessType} in ${document.getElementById('location').value}`;
+        }
         const line = document.createElement('div');
         line.className = 'log-line';
         const text = data.log;
@@ -841,15 +900,19 @@
       if (data.status) {
         finished = true;
         es.close();
-        const success = data.status === 'done';
 
-        statusDot.className  = `pulse ${success ? 'done' : 'error'}`;
-        statusText.textContent = success
-          ? `Done — outputs saved to clients/${data.project}/deliverables/`
-          : 'Pipeline finished with errors. Check the log above.';
-
-        if (success) {
+        if (data.status === 'done') {
+          statusDot.className   = 'pulse done';
+          statusText.textContent = `Done — outputs saved to clients/${data.project}/deliverables/`;
           showDownloads(data.project, data.excel, data.pdf);
+        } else if (data.status === 'empty') {
+          statusDot.className   = 'pulse';
+          statusDot.style.background = 'var(--yellow)';
+          statusDot.style.animation  = 'none';
+          statusText.textContent = 'No leads found — try a broader location or different business type.';
+        } else {
+          statusDot.className   = 'pulse error';
+          statusText.textContent = 'Pipeline finished with errors. Check the log above.';
         }
 
         document.getElementById('run-btn').disabled = false;
@@ -860,10 +923,68 @@
     es.onerror = () => {
       if (finished) return;  // clean close after terminal status — ignore
       es.close();
-      statusDot.className = 'pulse error';
-      statusText.textContent = 'Connection lost — server may have restarted. Refresh and try again.';
-      document.getElementById('run-btn').disabled = false;
+      // Try status endpoint before giving up — handles server restart mid-run
+      statusDot.className = 'pulse running';
+      statusText.textContent = 'Reconnecting...';
+      setTimeout(() => pollStatus(jobId), 1500);
     };
+  }
+
+  async function pollStatus(jobId) {
+    const statusDot  = document.getElementById('status-dot');
+    const statusText = document.getElementById('status-text');
+    try {
+      const res  = await fetch(`/api/status/${jobId}`);
+      if (!res.ok) {
+        // Job not found — server restarted
+        statusDot.className = 'pulse error';
+        statusText.textContent = 'Server restarted mid-run. Check Past Runs below for any saved results.';
+        loadProjects();
+        document.getElementById('run-btn').disabled = false;
+        return;
+      }
+      const job = await res.json();
+      // Replay any logs we may have missed
+      const terminal = document.getElementById('terminal');
+      for (const line of job.logs) {
+        if (!line) continue;
+        const el = document.createElement('div');
+        el.className = 'log-line';
+        if (/error|failed|exception/i.test(line))       el.classList.add('error');
+        else if (/warning|warn/i.test(line))             el.classList.add('warn');
+        else if (/INFO|complete|done|saved/i.test(line)) el.classList.add('info');
+        el.textContent = line;
+        terminal.appendChild(el);
+      }
+      terminal.scrollTop = terminal.scrollHeight;
+      if (job.status === 'running') {
+        statusText.textContent = 'Reconnected — pipeline still running...';
+        streamLogs(jobId);
+      } else if (job.status === 'done') {
+        statusDot.className = 'pulse done';
+        statusText.textContent = `Done — outputs saved to clients/${job.project}/deliverables/`;
+        showDownloads(job.project, job.excel, job.pdf);
+        document.getElementById('run-btn').disabled = false;
+        loadProjects();
+      } else if (job.status === 'empty') {
+        statusDot.className = 'pulse';
+        statusDot.style.background = 'var(--yellow)';
+        statusDot.style.animation  = 'none';
+        statusText.textContent = 'No leads found — try a broader location or different business type.';
+        document.getElementById('run-btn').disabled = false;
+        loadProjects();
+      } else {
+        statusDot.className = 'pulse error';
+        statusText.textContent = 'Pipeline finished with errors. Check the log above.';
+        document.getElementById('run-btn').disabled = false;
+        loadProjects();
+      }
+    } catch {
+      statusDot.className = 'pulse error';
+      statusText.textContent = 'Connection lost. Check Past Runs below.';
+      document.getElementById('run-btn').disabled = false;
+      loadProjects();
+    }
   }
 
   function showDownloads(project, excel, pdf) {

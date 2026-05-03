@@ -94,7 +94,16 @@ def _run_job(job_id, project_dir):
         for line in proc.stdout:
             job["logs"].append(line.rstrip())
         proc.wait()
-        job["status"] = "done" if proc.returncode == 0 else "error"
+        if proc.returncode != 0:
+            job["status"] = "error"
+        else:
+            # Check files actually exist — pipeline exits cleanly with 0 even when no leads found
+            excel_path = project_dir / "deliverables" / job["excel"]
+            pdf_path   = project_dir / "deliverables" / job["pdf"]
+            if excel_path.exists() and pdf_path.exists():
+                job["status"] = "done"
+            else:
+                job["status"] = "empty"
     except Exception as e:
         job["logs"].append(f"ERROR: {e}")
         job["status"] = "error"
@@ -205,6 +214,20 @@ def api_stream(job_id):
     )
 
 
+@app.route("/api/status/<job_id>")
+def api_status(job_id):
+    job = JOBS.get(job_id)
+    if not job:
+        return jsonify({"error": "Job not found"}), 404
+    return jsonify({
+        "status":  job["status"],
+        "project": job["project"],
+        "excel":   job["excel"],
+        "pdf":     job["pdf"],
+        "logs":    job["logs"],
+    })
+
+
 @app.route("/api/projects")
 def api_projects():
     clients_dir = ROOT / "clients"
@@ -216,8 +239,11 @@ def api_projects():
             deliverables_dir = p / "deliverables"
             files = []
             if deliverables_dir.exists():
-                files = [f.name for f in deliverables_dir.iterdir()
-                         if f.suffix in (".xlsx", ".pdf")]
+                files = [
+                    f.name for f in deliverables_dir.iterdir()
+                    if f.suffix in (".xlsx", ".pdf")
+                    and not f.name.startswith("~$")   # filter Excel lock files
+                ]
             projects.append({"name": p.name, "files": sorted(files)})
     return jsonify(projects)
 
@@ -225,6 +251,8 @@ def api_projects():
 @app.route("/download/<project>/<filename>")
 def download(project, filename):
     if ".." in project or ".." in filename or "/" in project or "/" in filename:
+        return "Forbidden", 403
+    if filename.startswith("~$"):
         return "Forbidden", 403
     file_path = ROOT / "clients" / project / "deliverables" / filename
     if not file_path.exists():

@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeadScraper</title>
+  <style>
+    /* ── Reset & base ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #09090b;
+      --surface:   #18181b;
+      --surface2:  #27272a;
+      --border:    #3f3f46;
+      --text:      #fafafa;
+      --muted:     #a1a1aa;
+      --accent:    #6366f1;
+      --accent2:   #818cf8;
+      --green:     #22c55e;
+      --yellow:    #f59e0b;
+      --red:       #ef4444;
+      --radius:    12px;
+      --radius-sm: 8px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ──────────────────────────────────────────── */
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* ── Typography ──────────────────────────────────────── */
+    h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.03em; }
+    h2 { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; }
+    h3 { font-size: 1rem;   font-weight: 600; }
+
+    /* ── Header ──────────────────────────────────────────── */
+    header {
+      padding: 48px 0 32px;
+      text-align: center;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .logo-icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo h1 {
+      font-size: 1.8rem;
+      background: linear-gradient(135deg, #fff 40%, var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .tagline {
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* ── Search Card ─────────────────────────────────────── */
+    .search-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .input-row { grid-template-columns: 1fr; }
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .field input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 1rem;
+      transition: border-color .2s, box-shadow .2s;
+      outline: none;
+    }
+
+    .field input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99,102,241,.2);
+    }
+
+    .field input[type="text"]::placeholder { color: var(--muted); opacity: .7; }
+
+    /* Slider row */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .slider-row label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      height: 4px;
+      min-width: 120px;
+    }
+
+    .slider-val {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent2);
+      min-width: 54px;
+      text-align: center;
+    }
+
+    /* Run button */
+    .btn-run {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+      border: none;
+      border-radius: var(--radius-sm);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      letter-spacing: 0.01em;
+    }
+
+    .btn-run:hover { opacity: .9; }
+    .btn-run:active { transform: scale(.99); }
+    .btn-run:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ── Progress View ───────────────────────────────────── */
+    #view-progress { display: none; }
+    #view-results  { display: none; }
+
+    /* Steps */
+    .steps {
+      display: flex;
+      gap: 0;
+      margin-bottom: 28px;
+    }
+
+    .step-item {
+      flex: 1;
+      text-align: center;
+      padding: 14px 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      position: relative;
+      transition: background .3s;
+    }
+
+    .step-item:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+    .step-item:last-child  { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+
+    .step-item + .step-item { border-left: none; }
+
+    .step-num {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin: 0 auto 6px;
+      transition: background .3s, border-color .3s;
+    }
+
+    .step-label { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+
+    .step-item.active { background: rgba(99,102,241,.08); border-color: var(--accent); }
+    .step-item.active .step-num { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .step-item.active .step-label { color: var(--accent2); }
+
+    .step-item.done { background: rgba(34,197,94,.07); border-color: #166534; }
+    .step-item.done .step-num { background: var(--green); border-color: var(--green); color: #fff; }
+    .step-item.done .step-label { color: var(--green); }
+
+    /* Live stats bar */
+    .live-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 540px) { .live-stats { grid-template-columns: 1fr 1fr; } }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 4px;
+      transition: color .3s;
+    }
+
+    .stat-lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+
+    .stat-val.green  { color: var(--green); }
+    .stat-val.accent { color: var(--accent2); }
+    .stat-val.yellow { color: var(--yellow); }
+
+    /* Terminal */
+    .terminal {
+      background: #050507;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      height: 240px;
+      overflow-y: auto;
+      font-family: "SF Mono", "Fira Code", "Consolas", monospace;
+      font-size: 0.78rem;
+      line-height: 1.7;
+      color: #94a3b8;
+    }
+
+    .terminal .t-time { color: #475569; margin-right: 8px; }
+    .terminal .t-info { color: #94a3b8; }
+    .terminal .t-ok   { color: #22c55e; }
+    .terminal .t-warn { color: #f59e0b; }
+    .terminal .t-err  { color: #ef4444; }
+    .terminal .t-dim  { color: #52525b; }
+
+    .terminal::-webkit-scrollbar { width: 4px; }
+    .terminal::-webkit-scrollbar-track { background: transparent; }
+    .terminal::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .progress-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .progress-title { font-size: 1.15rem; font-weight: 700; }
+    .progress-sub   { font-size: 0.82rem; color: var(--muted); margin-left: auto; }
+
+    /* ── Results ─────────────────────────────────────────── */
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .results-title { font-size: 1.3rem; font-weight: 700; }
+
+    .btn-new {
+      padding: 9px 18px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+      text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+
+    .btn-new:hover { background: var(--border); }
+
+    /* Stats grid (results) */
+    .results-stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 600px) { .results-stats { grid-template-columns: 1fr 1fr; } }
+
+    .res-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      text-align: center;
+    }
+
+    .res-stat-val {
+      font-size: 1.9rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .res-stat-lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+
+    /* Download cards */
+    .download-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 520px) { .download-row { grid-template-columns: 1fr; } }
+
+    .download-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-decoration: none;
+      transition: border-color .2s, background .2s;
+    }
+
+    .download-card:hover { border-color: var(--accent); background: rgba(99,102,241,.06); }
+
+    .dl-icon {
+      width: 48px; height: 48px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .dl-icon.excel { background: rgba(34,197,94,.15); }
+    .dl-icon.pdf   { background: rgba(239,68,68,.15); }
+
+    .dl-info h3 { font-size: 1rem; margin-bottom: 2px; }
+    .dl-info p  { font-size: 0.78rem; color: var(--muted); }
+
+    .dl-arrow { margin-left: auto; color: var(--muted); font-size: 1.1rem; }
+
+    /* Preview table */
+    .preview-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .preview-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .preview-head h3 { font-size: 0.92rem; }
+    .preview-head span { font-size: 0.78rem; color: var(--muted); }
+
+    .table-scroll { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    thead th {
+      background: var(--surface2);
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,.02); }
+
+    tbody td {
+      padding: 10px 14px;
+      color: var(--text);
+      max-width: 200px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .badge-green  { background: rgba(34,197,94,.15);  color: #4ade80; }
+    .badge-yellow { background: rgba(245,158,11,.15); color: #fbbf24; }
+    .badge-red    { background: rgba(239,68,68,.15);  color: #f87171; }
+
+    .email-link { color: #4ade80; text-decoration: none; }
+    .email-link:hover { text-decoration: underline; }
+
+    .site-link { color: var(--accent2); text-decoration: none; }
+    .site-link:hover { text-decoration: underline; }
+
+    /* Past runs */
+    .past-section {
+      margin-top: 40px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+    }
+
+    .past-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .past-header h2 { font-size: 1rem; color: var(--muted); font-weight: 600; }
+
+    .btn-ghost {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--muted);
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: border-color .2s;
+    }
+
+    .btn-ghost:hover { border-color: var(--muted); }
+
+    .past-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .past-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .past-name {
+      flex: 1;
+      font-size: 0.88rem;
+      font-weight: 500;
+      min-width: 140px;
+      color: var(--muted);
+    }
+
+    .past-files { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .past-dl {
+      padding: 4px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: border-color .2s;
+    }
+
+    .past-dl:hover { border-color: var(--accent); color: var(--accent2); }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 40px 0 24px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    footer a { color: var(--muted); text-decoration: underline; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 18px;
+      font-size: 0.88rem;
+      color: var(--text);
+      box-shadow: 0 4px 24px rgba(0,0,0,.5);
+      z-index: 999;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .2s, transform .2s;
+      pointer-events: none;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .toast.error { border-color: var(--red); }
+
+    /* Divider */
+    .divider { height: 1px; background: var(--border); margin: 28px 0; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ── Header ───────────────────────────────────────────────── -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🎯</div>
+      <h1>LeadScraper</h1>
+    </div>
+    <p class="tagline">Find business leads with real email addresses — anywhere in the world</p>
+  </header>
+
+  <!-- ── Search View ───────────────────────────────────────────── -->
+  <div id="view-search">
+    <div class="search-card">
+      <form id="search-form" autocomplete="off">
+        <div class="input-row">
+          <div class="field">
+            <label for="inp-query">What businesses?</label>
+            <input
+              type="text"
+              id="inp-query"
+              placeholder="e.g. dentists, restaurants, accountants…"
+              required
+              autocomplete="off"
+            />
+          </div>
+          <div class="field">
+            <label for="inp-location">Where?</label>
+            <input
+              type="text"
+              id="inp-location"
+              placeholder="e.g. Manchester, Yorkshire, London…"
+              required
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <div class="slider-row">
+          <label for="inp-max">Max results</label>
+          <input type="range" id="inp-max" min="10" max="2000" step="10" value="300" />
+          <span class="slider-val" id="max-display">300</span>
+        </div>
+
+        <button type="submit" class="btn-run" id="btn-run">
+          Find Leads →
+        </button>
+      </form>
+    </div>
+
+    <!-- Past runs (in search view) -->
+    <div class="past-section" id="past-section">
+      <div class="past-header">
+        <h2>Previous Runs</h2>
+        <button class="btn-ghost" onclick="loadPastRuns()">↻ Refresh</button>
+      </div>
+      <div class="past-list" id="past-list">
+        <p style="color:var(--muted);font-size:.85rem;">Loading…</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Progress View ─────────────────────────────────────────── -->
+  <div id="view-progress">
+
+    <div class="progress-header">
+      <div class="spinner" id="prog-spinner"></div>
+      <span class="progress-title" id="prog-title">Starting pipeline…</span>
+      <span class="progress-sub" id="prog-sub"></span>
+    </div>
+
+    <!-- Step indicators -->
+    <div class="steps">
+      <div class="step-item" id="step-1">
+        <div class="step-num">1</div>
+        <div class="step-label">Finding Businesses</div>
+      </div>
+      <div class="step-item" id="step-2">
+        <div class="step-num">2</div>
+        <div class="step-label">Scoring Leads</div>
+      </div>
+      <div class="step-item" id="step-3">
+        <div class="step-num">3</div>
+        <div class="step-label">Generating Reports</div>
+      </div>
+    </div>
+
+    <!-- Live counters -->
+    <div class="live-stats">
+      <div class="stat-card">
+        <div class="stat-val accent" id="cnt-total">—</div>
+        <div class="stat-lbl">Found</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val green" id="cnt-emails">—</div>
+        <div class="stat-lbl">Emails</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val yellow" id="cnt-phones">—</div>
+        <div class="stat-lbl">Phones</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="cnt-pct" style="color:var(--muted)">—</div>
+        <div class="stat-lbl">Email Rate</div>
+      </div>
+    </div>
+
+    <!-- Live terminal -->
+    <div class="terminal" id="terminal"></div>
+
+    <div style="text-align:center;margin-top:16px;">
+      <button class="btn-ghost" onclick="cancelRun()" id="btn-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ── Results View ───────────────────────────────────────────── -->
+  <div id="view-results">
+    <div class="results-header">
+      <div>
+        <div class="results-title" id="res-title">Results</div>
+        <div style="font-size:.82rem;color:var(--muted);margin-top:3px;" id="res-sub"></div>
+      </div>
+      <button class="btn-new" onclick="resetToSearch()">← New Search</button>
+    </div>
+
+    <!-- Summary stats -->
+    <div class="results-stats" id="res-stats"></div>
+
+    <!-- Download cards -->
+    <div class="download-row" id="download-row"></div>
+
+    <!-- Preview table -->
+    <div class="preview-wrap">
+      <div class="preview-head">
+        <h3>Top Leads Preview</h3>
+        <span id="preview-count"></span>
+      </div>
+      <div class="table-scroll">
+        <table id="preview-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Business</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Website</th>
+              <th>Address</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody id="preview-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:8px;">
+      <button class="btn-new" onclick="resetToSearch()">← Run Another Search</button>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<div class="toast" id="toast"></div>
+
+<footer>
+  <p>Data from <a href="https://www.openstreetmap.org" target="_blank">OpenStreetMap</a> + public business websites &middot; LeadScraper</p>
+</footer>
+
+<script>
+// ────────────────────────────────────────────────────────────────
+// State
+// ────────────────────────────────────────────────────────────────
+let currentJobId = null;
+let eventSource  = null;
+let cancelled    = false;
+let currentQuery    = "";
+let currentLocation = "";
+
+// ────────────────────────────────────────────────────────────────
+// Views
+// ────────────────────────────────────────────────────────────────
+function showView(name) {
+  ["view-search", "view-progress", "view-results"].forEach(id => {
+    document.getElementById(id).style.display = id === `view-${name}` ? "block" : "none";
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ────────────────────────────────────────────────────────────────
+// Slider
+// ────────────────────────────────────────────────────────────────
+const slider = document.getElementById("inp-max");
+const maxDisp = document.getElementById("max-display");
+slider.addEventListener("input", () => { maxDisp.textContent = slider.value; });
+
+// ────────────────────────────────────────────────────────────────
+// Form submit → start pipeline
+// ────────────────────────────────────────────────────────────────
+document.getElementById("search-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const query    = document.getElementById("inp-query").value.trim();
+  const location = document.getElementById("inp-location").value.trim();
+  const maxRes   = parseInt(slider.value);
+
+  if (!query || !location) return;
+
+  currentQuery    = query;
+  currentLocation = location;
+  cancelled = false;
+
+  // Reset progress UI
+  resetProgress();
+  document.getElementById("prog-title").textContent = `Finding ${query} in ${location}…`;
+  document.getElementById("prog-sub").textContent = `Max ${maxRes} results`;
+  showView("progress");
+
+  // POST /api/run
+  let jobId;
+  try {
+    const resp = await fetch("/api/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, location, max_results: maxRes }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) { throw new Error(data.error || "Server error"); }
+    jobId = data.job_id;
+  } catch(err) {
+    showToast("Failed to start: " + err.message, true);
+    showView("search");
+    return;
+  }
+
+  currentJobId = jobId;
+  streamJob(jobId);
+});
+
+// ────────────────────────────────────────────────────────────────
+// SSE streaming
+// ────────────────────────────────────────────────────────────────
+function streamJob(jobId) {
+  if (eventSource) { eventSource.close(); }
+
+  eventSource = new EventSource(`/api/stream/${jobId}`);
+
+  eventSource.onmessage = (e) => {
+    if (cancelled) { eventSource.close(); return; }
+
+    let msg;
+    try { msg = JSON.parse(e.data); }
+    catch { return; }
+
+    if (msg.type === "log")  handleLog(msg.text);
+    if (msg.type === "stat") handleStat(msg.key, msg.value);
+    if (msg.type === "step") handleStep(msg.step);
+    if (msg.type === "done") {
+      eventSource.close();
+      if (msg.status === "done") {
+        handleDone(msg.result);
+      } else {
+        document.getElementById("prog-spinner").style.display = "none";
+        document.getElementById("prog-title").textContent = "Error — check the terminal above";
+        showToast("Pipeline failed. Check the log.", true);
+      }
+    }
+  };
+
+  eventSource.onerror = () => {
+    if (!cancelled) {
+      eventSource.close();
+      setTimeout(() => pollStatus(jobId), 1500);
+    }
+  };
+}
+
+// Reconnect fallback
+async function pollStatus(jobId) {
+  try {
+    const resp = await fetch(`/api/status/${jobId}`);
+    const data = await resp.json();
+    if (data.status === "done")  { handleDone(data.result); return; }
+    if (data.status === "error") { return; }
+    setTimeout(() => pollStatus(jobId), 2000);
+  } catch { setTimeout(() => pollStatus(jobId), 3000); }
+}
+
+// ────────────────────────────────────────────────────────────────
+// Progress handlers
+// ────────────────────────────────────────────────────────────────
+function handleLog(text) {
+  const term = document.getElementById("terminal");
+  const line = document.createElement("div");
+
+  // Colour coding
+  let cls = "t-info";
+  if (/done|complete|saved|✓/i.test(text))   cls = "t-ok";
+  else if (/warn|warning/i.test(text))        cls = "t-warn";
+  else if (/error|failed|ERR/i.test(text))    cls = "t-err";
+  else if (/\[\d+:\d+:\d+\]/.test(text))     cls = "t-dim";
+
+  // Wrap timestamp separately
+  const m = text.match(/^(\[\d+:\d+:\d+\])\s*(.*)/s);
+  if (m) {
+    line.innerHTML = `<span class="t-time">${escHtml(m[1])}</span><span class="${cls}">${escHtml(m[2])}</span>`;
+  } else {
+    line.innerHTML = `<span class="${cls}">${escHtml(text)}</span>`;
+  }
+
+  term.appendChild(line);
+  term.scrollTop = term.scrollHeight;
+}
+
+function handleStat(key, value) {
+  const map = {
+    total:    "cnt-total",
+    emails:   "cnt-emails",
+    phones:   "cnt-phones",
+    email_pct:"cnt-pct",
+    websites: null,
+  };
+  const id = map[key];
+  if (id) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.textContent = key === "email_pct" ? `${value}%` : value;
+    }
+  }
+}
+
+function handleStep(step) {
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById(`step-${i}`);
+    el.classList.remove("active", "done");
+    if (i < step)  el.classList.add("done");
+    if (i === step) el.classList.add("active");
+  }
+}
+
+// ────────────────────────────────────────────────────────────────
+// Results
+// ────────────────────────────────────────────────────────────────
+function handleDone(result) {
+  // Mark all steps done
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById(`step-${i}`);
+    el.classList.remove("active");
+    el.classList.add("done");
+  }
+
+  document.getElementById("prog-spinner").style.display = "none";
+  document.getElementById("prog-title").textContent = "Complete!";
+
+  setTimeout(() => renderResults(result), 600);
+}
+
+function renderResults(r) {
+  if (!r) { showView("search"); return; }
+
+  const s = r.stats;
+
+  // Title
+  document.getElementById("res-title").textContent =
+    `${currentQuery.charAt(0).toUpperCase() + currentQuery.slice(1)} in ${currentLocation}`;
+  document.getElementById("res-sub").textContent =
+    `Found ${s.total} businesses · ${s.with_email} with emails · ${s.email_rate_pct}% email discovery rate`;
+
+  // Stats
+  const statsEl = document.getElementById("res-stats");
+  statsEl.innerHTML = [
+    { val: s.total,          lbl: "Total Found",    col: "var(--text)" },
+    { val: s.with_email,     lbl: "With Email",     col: "var(--green)" },
+    { val: s.with_phone,     lbl: "With Phone",     col: "var(--yellow)" },
+    { val: s.with_website,   lbl: "With Website",   col: "var(--accent2)" },
+    { val: s.email_rate_pct + "%", lbl: "Email Rate", col: "var(--green)" },
+  ].map(st => `
+    <div class="res-stat">
+      <div class="res-stat-val" style="color:${st.col}">${st.val}</div>
+      <div class="res-stat-lbl">${st.lbl}</div>
+    </div>
+  `).join("");
+
+  // Downloads
+  const dlEl = document.getElementById("download-row");
+  dlEl.innerHTML = `
+    <a href="/download/${r.xlsx}" class="download-card" download>
+      <div class="dl-icon excel">📊</div>
+      <div class="dl-info">
+        <h3>Excel Spreadsheet</h3>
+        <p>Full leads table · color-coded · filter-ready</p>
+      </div>
+      <span class="dl-arrow">↓</span>
+    </a>
+    <a href="/download/${r.pdf}" class="download-card" download>
+      <div class="dl-icon pdf">📄</div>
+      <div class="dl-info">
+        <h3>PDF Report</h3>
+        <p>Summary stats + top 50 leads</p>
+      </div>
+      <span class="dl-arrow">↓</span>
+    </a>
+  `;
+
+  // Preview table
+  const tbody = document.getElementById("preview-body");
+  tbody.innerHTML = "";
+  document.getElementById("preview-count").textContent = `Showing ${r.preview.length} of ${s.total}`;
+
+  r.preview.forEach(row => {
+    const score = row.lead_score;
+    const badge = score >= 80
+      ? `<span class="badge badge-green">${score}</span>`
+      : score >= 50
+        ? `<span class="badge badge-yellow">${score}</span>`
+        : `<span class="badge badge-red">${score}</span>`;
+
+    const emailCell = row.email
+      ? `<a class="email-link" href="mailto:${escHtml(row.email)}">${escHtml(row.email)}</a>`
+      : `<span style="color:var(--muted)">—</span>`;
+
+    const siteCell = row.website
+      ? `<a class="site-link" href="${escHtml(row.website)}" target="_blank" rel="noopener">${escHtml(row.website.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>`
+      : `<span style="color:var(--muted)">—</span>`;
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${row.rank}</td>
+      <td title="${escHtml(row.name)}">${escHtml(row.name)}</td>
+      <td>${emailCell}</td>
+      <td>${escHtml(row.phone || "—")}</td>
+      <td>${siteCell}</td>
+      <td title="${escHtml(row.address)}">${escHtml(row.address || "—")}</td>
+      <td>${badge}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  showView("results");
+}
+
+// ────────────────────────────────────────────────────────────────
+// Past runs
+// ────────────────────────────────────────────────────────────────
+async function loadPastRuns() {
+  const listEl = document.getElementById("past-list");
+  listEl.innerHTML = `<p style="color:var(--muted);font-size:.85rem;">Loading…</p>`;
+
+  try {
+    const resp = await fetch("/api/results");
+    const runs = await resp.json();
+
+    if (!runs.length) {
+      listEl.innerHTML = `<p style="color:var(--muted);font-size:.85rem;">No previous runs yet.</p>`;
+      return;
+    }
+
+    listEl.innerHTML = runs.map(run => `
+      <div class="past-item">
+        <span class="past-name">${escHtml(run.folder)}</span>
+        <div class="past-files">
+          ${run.files.map(f => `
+            <a class="past-dl" href="/download/${f.path}" download>${escHtml(f.name)}</a>
+          `).join("")}
+        </div>
+      </div>
+    `).join("");
+  } catch {
+    listEl.innerHTML = `<p style="color:var(--red);font-size:.85rem;">Failed to load.</p>`;
+  }
+}
+
+// ────────────────────────────────────────────────────────────────
+// Misc helpers
+// ────────────────────────────────────────────────────────────────
+function resetProgress() {
+  document.getElementById("terminal").innerHTML = "";
+  document.getElementById("prog-spinner").style.display = "";
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById(`step-${i}`);
+    el.classList.remove("active", "done");
+  }
+  ["cnt-total", "cnt-emails", "cnt-phones"].forEach(id => {
+    document.getElementById(id).textContent = "—";
+  });
+  document.getElementById("cnt-pct").textContent = "—";
+}
+
+function cancelRun() {
+  cancelled = true;
+  if (eventSource) { eventSource.close(); }
+  showView("search");
+  showToast("Cancelled.");
+}
+
+function resetToSearch() {
+  if (eventSource) { eventSource.close(); }
+  showView("search");
+  loadPastRuns();
+}
+
+function escHtml(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function showToast(msg, isError = false) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast show" + (isError ? " error" : "");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.classList.remove("show"); }, 3500);
+}
+
+// ────────────────────────────────────────────────────────────────
+// Init
+// ────────────────────────────────────────────────────────────────
+showView("search");
+loadPastRuns();
+</script>
+</body>
+</html>

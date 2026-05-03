@@ -56,7 +56,7 @@ def _geocode_location(location: str) -> tuple[float, float, float]:
     lat = float(results[0]["lat"])
     lon = float(results[0]["lon"])
     log.info(f"Geocoded '{location}' → ({lat:.4f}, {lon:.4f})")
-    return lat, lon, 10_000   # 10km radius
+    return lat, lon, 100_000   # 100km radius
 
 
 def _build_overpass_query(osm_tag: str, lat: float, lon: float, radius: float) -> str:
@@ -107,7 +107,7 @@ def _parse_elements(elements: list[dict]) -> list[dict]:
     return leads
 
 
-def scrape_leads(business_type: str, location: str, max_results: int = 100) -> pd.DataFrame:
+def scrape_leads(business_type: str, location: str, max_results: int = 500) -> pd.DataFrame:
     """
     Main entry point. Returns a cleaned DataFrame of business leads.
 
